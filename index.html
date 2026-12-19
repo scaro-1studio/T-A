@@ -1,0 +1,426 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08090d">
+<title>SCARO Studio | Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap');
+
+:root{
+ --bg:#08090d;--panel:#11141d;--panel2:#171b27;
+ --line:#262b3a;--text:#f5f3fa;--muted:#9298aa;
+ --purple:#9368f5;--green:#42d49a;--blue:#49a7f5;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{min-height:100%;scroll-behavior:smooth}
+body{
+ background:var(--bg);color:var(--text);
+ font-family:Cairo,sans-serif;
+ min-height:100vh;
+ overflow-x:hidden;
+ overflow-y:auto;
+ -webkit-overflow-scrolling:touch;
+}
+button{font:inherit;cursor:pointer}
+.layout{min-height:100vh}
+.sidebar{
+ width:235px;position:fixed;right:0;top:0;bottom:0;
+ background:#090b10;border-left:1px solid var(--line);
+ padding:22px 14px;z-index:20;
+ display:flex;flex-direction:column;
+ overflow-y:auto;
+}
+.brand{font-size:25px;font-weight:900;padding:5px 10px 25px}
+.brand span{color:var(--purple)}
+.brand small{display:block;font-size:9px;color:var(--muted);letter-spacing:3px}
+.nav-title{font-size:10px;color:var(--muted);padding:22px 10px 9px}
+.nav{display:flex;flex-direction:column;gap:5px}
+.nav button{
+ background:none;border:0;color:#a5a9b8;text-align:right;
+ padding:12px;border-radius:9px;font-size:12px;
+ display:flex;align-items:center;gap:12px;transition:.25s;
+}
+.nav button:hover,.nav button.active{background:#241d3b;color:#e0d4ff}
+.nav button.active{box-shadow:inset -3px 0 var(--purple)}
+.nav-icon{font-size:17px;width:20px;text-align:center}
+.status{
+ margin-top:auto;background:#11151d;border:1px solid var(--line);
+ padding:14px;border-radius:12px;font-size:10px;color:var(--muted)
+}
+.status b{color:var(--green)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-left:6px}
+.main{
+ margin-right:235px;
+ width:calc(100% - 235px);
+ min-height:100vh;
+ height:auto;
+ overflow:visible;
+ padding:25px 27px 60px;
+}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:27px;gap:12px}
+.topbar h1{font-size:22px}
+.topbar p{font-size:11px;color:var(--muted);margin-top:4px}
+.top-actions{display:flex;gap:8px;align-items:center}
+.btn{background:#171b27;border:1px solid var(--line);color:white;padding:9px 13px;border-radius:9px;font-size:10px}
+.btn:hover{border-color:var(--purple)}
+.profile{width:37px;height:37px;border-radius:50%;background:#30264e;display:grid;place-items:center;font-weight:900;color:#d9caff}
+.mobile-menu{display:none}
+.page{display:none;animation:appear .4s ease}
+.page.active{display:block}
+@keyframes appear{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.section-title{display:flex;justify-content:space-between;align-items:center;margin:22px 0 13px;gap:10px}
+.section-title h2{font-size:14px}
+.section-title p{font-size:10px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card,.panel{
+ background:linear-gradient(145deg,#151925,#0e1118);
+ border:1px solid var(--line);border-radius:13px;padding:17px;
+ transition:.3s;min-width:0;
+}
+.card{position:relative;overflow:hidden}
+.card:hover{transform:translateY(-4px);border-color:#7152b6;box-shadow:0 12px 35px #0005}
+.stat-head{display:flex;justify-content:space-between;align-items:center}
+.stat-label{font-size:10px;color:var(--muted)}
+.stat-icon{width:34px;height:34px;border-radius:10px;background:#29203f;color:#c4adff;display:grid;place-items:center}
+.stat-value{font-family:Arial;font-size:27px;font-weight:800;margin:13px 0 5px;direction:ltr;text-align:right}
+.change{font-size:9px;color:var(--green)}
+.spark{width:100%;height:38px;margin-top:10px}
+.grid-two{display:grid;grid-template-columns:1.5fr 1fr;gap:13px;margin-top:13px}
+.grid-three{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-top:13px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px;gap:8px}
+.panel-head h3{font-size:12px}
+.panel-head span{font-size:10px;color:var(--muted)}
+.chart-box{height:245px;position:relative}
+.chart-box.small{height:190px}
+.tag{display:inline-block;padding:4px 8px;border-radius:20px;background:#1d2930;color:#64d9a9;font-size:9px}
+.pending{background:#332a1a;color:#edbd69}
+.pipeline{display:flex;flex-direction:column;gap:15px}
+.pipe-row{display:grid;grid-template-columns:70px 1fr 30px;align-items:center;gap:9px;font-size:9px;color:#adb2c1}
+.bar-bg{height:9px;background:#252a39;border-radius:20px;overflow:hidden}
+.bar-fill{height:100%;width:0;background:linear-gradient(90deg,#6142c1,#b398ff);border-radius:20px;transition:width 1.4s}
+.activity{display:flex;flex-direction:column;gap:16px}
+.activity-item{display:flex;align-items:center;gap:10px;font-size:10px}
+.activity-icon{width:30px;height:30px;display:grid;place-items:center;background:#25203a;border-radius:9px;color:#c4adff}
+.activity-item small{display:block;color:var(--muted);font-size:9px;margin-top:3px}
+.member{display:flex;align-items:center;gap:9px;padding:10px 0;border-bottom:1px solid #222633;font-size:10px}
+.member-avatar{width:29px;height:29px;border-radius:50%;background:#28233c;display:grid;place-items:center;color:#c5b3ff}
+.member strong{margin-right:auto;font-family:Arial}
+.forecast{display:grid;grid-template-columns:170px 1fr;gap:15px;align-items:center}
+.forecast-number{font-family:Arial;font-size:29px;font-weight:800;margin:9px 0}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{text-align:right;padding:13px 10px;border-bottom:1px solid var(--line);font-size:10px}
+th{color:var(--muted);font-weight:500}
+td{color:#d5d5df}
+.table-wrap{overflow-x:auto}
+.settings-row{padding:16px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;font-size:11px}
+.toggle{width:40px;height:21px;border:0;border-radius:20px;background:#37394a;position:relative}
+.toggle:after{content:"";position:absolute;width:15px;height:15px;background:white;border-radius:50%;top:3px;right:3px;transition:.2s}
+.toggle.on{background:var(--purple)}
+.toggle.on:after{right:22px}
+.footer{text-align:center;color:#646b7a;font-size:9px;padding:35px 0 0}
+.toast{position:fixed;bottom:20px;left:20px;background:#252039;border:1px solid #7054b2;color:white;padding:12px 18px;border-radius:10px;font-size:11px;opacity:0;transition:.3s;z-index:50;pointer-events:none}
+.toast.show{opacity:1}
+@media(max-width:1050px){
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .grid-three{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .grid-two{grid-template-columns:1fr}
+}
+@media(max-width:700px){
+ .sidebar{transform:translateX(100%);width:245px;transition:.3s;box-shadow:-10px 0 40px #0008}
+ .sidebar.open{transform:translateX(0)}
+ .main{margin:0;width:100%;padding:17px 13px 55px;min-height:100vh;height:auto;overflow:visible}
+ .mobile-menu{display:block}
+ .topbar h1{font-size:17px}
+ .topbar p{font-size:9px}
+ .top-actions .btn{display:none}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .card{padding:12px}
+ .stat-value{font-size:22px}
+ .grid-three{grid-template-columns:1fr}
+ .forecast{grid-template-columns:1fr}
+ .chart-box{height:220px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+
+<body>
+<div class="layout">
+
+<aside class="sidebar" id="sidebar">
+ <div class="brand">SCARO<span>.</span><small>STUDIO CONTROL CENTER</small></div>
+ <div class="nav-title">القائمة الرئيسية</div>
+ <nav class="nav">
+  <button class="active" data-page="overview">⌂ نظرة عامة</button>
+  <button data-page="analytics">▥ التحليلات</button>
+  <button data-page="reports">▤ التقارير</button>
+  <button data-page="projects">◈ المشاريع</button>
+  <button data-page="clients">♙ العملاء</button>
+  <button data-page="finance">＄ المالية</button>
+  <button data-page="team">♧ الفريق</button>
+  <button data-page="settings">⚙ الإعدادات</button>
+ </nav>
+ <div class="status">
+  <p style="color:white;margin-bottom:9px">حالة النظام</p>
+  <p><span class="dot"></span><b>واجهة العرض تعمل</b></p>
+  <p style="margin-top:9px">SCARO STUDIO © 2027</p>
+ </div>
+</aside>
+
+<main class="main">
+ <header class="topbar">
+  <div style="display:flex;align-items:center;gap:10px">
+   <button class="btn mobile-menu" onclick="toggleSidebar()">☰</button>
+   <div><h1 id="pageTitle">لوحة التحكم</h1><p id="pageSubtitle">نظرة شاملة على عالم SCARO Studio</p></div>
+  </div>
+  <div class="top-actions">
+   <button class="btn" onclick="showToast('هذه بيانات تجريبية')">◷ آخر 30 يوم</button>
+   <div class="profile">S</div>
+  </div>
+ </header>
+
+ <section class="page active" id="overview">
+  <div class="section-title"><div><h2>مؤشرات الأداء</h2><p>أرقام توضيحية للعرض وليست بيانات حقيقية</p></div><span class="tag">DEMO DATA</span></div>
+
+  <div class="stats">
+   <div class="card"><div class="stat-head"><span class="stat-label">إجمالي الإيرادات</span><span class="stat-icon">＄</span></div><div class="stat-value counter" data-target="12480">$0</div><span class="change">↗ +12.8% توضيحي</span><canvas class="spark" id="sp1"></canvas></div>
+   <div class="card"><div class="stat-head"><span class="stat-label">العملاء</span><span class="stat-icon">♙</span></div><div class="stat-value counter" data-target="142">0</div><span class="change">↗ +8.2% توضيحي</span><canvas class="spark" id="sp2"></canvas></div>
+   <div class="card"><div class="stat-head"><span class="stat-label">المشاريع المفتوحة</span><span class="stat-icon">◈</span></div><div class="stat-value counter" data-target="38">0</div><span class="change">↗ +5.4% توضيحي</span><canvas class="spark" id="sp3"></canvas></div>
+   <div class="card"><div class="stat-head"><span class="stat-label">معدل الإنجاز</span><span class="stat-icon">◎</span></div><div class="stat-value counter" data-target="86">0%</div><span class="change">↗ +4.1% توضيحي</span><canvas class="spark" id="sp4"></canvas></div>
+  </div>
+
+  <div class="grid-two">
+   <div class="panel">
+    <div class="panel-head"><div><h3>الإيرادات عبر الوقت</h3><span>رسم توضيحي متحرك</span></div><span>آخر 7 أشهر</span></div>
+    <div class="chart-box"><canvas id="revenueChart"></canvas></div>
+   </div>
+   <div class="panel">
+    <div class="panel-head"><div><h3>مصادر الزيارات</h3><span>توزيع افتراضي</span></div></div>
+    <div class="chart-box small"><canvas id="sourceChart"></canvas></div>
+    <div class="activity">
+     <div class="activity-item"><span class="activity-icon">●</span> الموقع — 48%</div>
+     <div class="activity-item"><span class="activity-icon">●</span> الإحالات — 25%</div>
+     <div class="activity-item"><span class="activity-icon">●</span> التواصل — 17%</div>
+    </div>
+   </div>
+  </div>
+
+  <div class="grid-three">
+   <div class="panel">
+    <div class="panel-head"><h3>مراحل المشاريع</h3><span>DEMO</span></div>
+    <div class="pipeline">
+     <div class="pipe-row"><span>استفسارات</span><div class="bar-bg"><div class="bar-fill" data-width="100%"></div></div><b>100</b></div>
+     <div class="pipe-row"><span>مراجعة</span><div class="bar-bg"><div class="bar-fill" data-width="75%"></div></div><b>75</b></div>
+     <div class="pipe-row"><span>تنفيذ</span><div class="bar-bg"><div class="bar-fill" data-width="52%"></div></div><b>52</b></div>
+     <div class="pipe-row"><span>مكتملة</span><div class="bar-bg"><div class="bar-fill" data-width="30%"></div></div><b>30</b></div>
+    </div>
+   </div>
+   <div class="panel">
+    <div class="panel-head"><h3>النشاط الأخير</h3><span>تجريبي</span></div>
+    <div class="activity">
+     <div class="activity-item"><span class="activity-icon">✦</span><div>تحديث تصميم الواجهة<small>قبل دقائق</small></div></div>
+     <div class="activity-item"><span class="activity-icon">◈</span><div>إضافة نموذج مشروع<small>قبل ساعة</small></div></div>
+     <div class="activity-item"><span class="activity-icon">▤</span><div>تحديث التقرير<small>قبل ساعتين</small></div></div>
+    </div>
+   </div>
+   <div class="panel">
+    <div class="panel-head"><h3>أفضل المشاريع</h3><span>نماذج</span></div>
+    <div class="member"><span class="member-avatar">N</span> NOIR Website <strong>98%</strong></div>
+    <div class="member"><span class="member-avatar">W</span> WAVE Concept <strong>84%</strong></div>
+    <div class="member"><span class="member-avatar">A</span> ATELIER Store <strong>72%</strong></div>
+   </div>
+  </div>
+
+  <div class="panel" style="margin-top:13px">
+   <div class="panel-head"><div><h3>التوقعات المستقبلية</h3><span>محاكاة مرئية وليست توقعاً مالياً حقيقياً</span></div><span class="tag">PREVIEW</span></div>
+   <div class="forecast">
+    <div><small>القيمة الافتراضية</small><div class="forecast-number">$24,800</div><small>نموذج عرض توضيحي</small></div>
+    <div class="chart-box small"><canvas id="forecastChart"></canvas></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="page" id="analytics">
+  <div class="section-title"><div><h2>التحليلات</h2><p>مؤشرات تجريبية</p></div></div>
+  <div class="stats">
+   <div class="card"><span class="stat-label">زيارات افتراضية</span><div class="stat-value">8,420</div></div>
+   <div class="card"><span class="stat-label">تفاعل افتراضي</span><div class="stat-value">64%</div></div>
+   <div class="card"><span class="stat-label">طلبات افتراضية</span><div class="stat-value">38</div></div>
+   <div class="card"><span class="stat-label">معدل التحويل</span><div class="stat-value">4.8%</div></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><div class="panel-head"><h3>تحليل النشاط</h3></div><div class="chart-box"><canvas id="analyticsChart"></canvas></div></div>
+ </section>
+
+ <section class="page" id="reports">
+  <div class="section-title"><div><h2>التقارير</h2><p>تقارير توضيحية</p></div></div>
+  <div class="panel"><div class="panel-head"><h3>ملخص التقارير</h3></div><div class="chart-box"><canvas id="reportsChart"></canvas></div></div>
+ </section>
+
+ <section class="page" id="projects">
+  <div class="section-title"><div><h2>إدارة المشاريع</h2><p>مشاريع نموذجية</p></div></div>
+  <div class="panel table-wrap"><table><thead><tr><th>المشروع</th><th>النوع</th><th>التقدم</th><th>الحالة</th></tr></thead><tbody>
+   <tr><td>NOIR Website</td><td>موقع إلكتروني</td><td>98%</td><td><span class="tag">مكتمل تجريبياً</span></td></tr>
+   <tr><td>WAVE Concept</td><td>تقنية</td><td>75%</td><td><span class="tag pending">قيد التنفيذ</span></td></tr>
+   <tr><td>ATELIER Store</td><td>متجر</td><td>52%</td><td><span class="tag pending">قيد التنفيذ</span></td></tr>
+   <tr><td>ORBIT Portfolio</td><td>معرض أعمال</td><td>30%</td><td><span class="tag pending">قيد التخطيط</span></td></tr>
+  </tbody></table></div>
+ </section>
+
+ <section class="page" id="clients">
+  <div class="section-title"><div><h2>العملاء</h2><p>سجلات افتراضية وليست بيانات أشخاص حقيقيين</p></div></div>
+  <div class="panel table-wrap"><table><thead><tr><th>العميل</th><th>الخدمة</th><th>الحالة</th></tr></thead><tbody>
+   <tr><td>Client Demo 01</td><td>تصميم موقع</td><td><span class="tag">مكتمل</span></td></tr>
+   <tr><td>Client Demo 02</td><td>كتالوج رقمي</td><td><span class="tag pending">مراجعة</span></td></tr>
+   <tr><td>Client Demo 03</td><td>هوية رقمية</td><td><span class="tag pending">قيد التنفيذ</span></td></tr>
+  </tbody></table></div>
+ </section>
+
+ <section class="page" id="finance">
+  <div class="section-title"><div><h2>الإدارة المالية</h2><p>أرقام افتراضية</p></div></div>
+  <div class="stats">
+   <div class="card"><span class="stat-label">إيرادات افتراضية</span><div class="stat-value">$12,480</div></div>
+   <div class="card"><span class="stat-label">مصروفات افتراضية</span><div class="stat-value">$4,200</div></div>
+   <div class="card"><span class="stat-label">صافي افتراضي</span><div class="stat-value">$8,280</div></div>
+   <div class="card"><span class="stat-label">فواتير تجريبية</span><div class="stat-value">24</div></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><div class="panel-head"><h3>الإيرادات والمصروفات</h3></div><div class="chart-box"><canvas id="financeChart"></canvas></div></div>
+ </section>
+
+ <section class="page" id="team">
+  <div class="section-title"><div><h2>الفريق</h2><p>أعضاء افتراضيون للعرض</p></div></div>
+  <div class="grid-three">
+   <div class="panel"><div class="member"><span class="member-avatar">S</span> SCARO — إدارة</div><p>إدارة ومتابعة المشاريع.</p></div>
+   <div class="panel"><div class="member"><span class="member-avatar">D</span> Designer Demo</div><p>تصميم الواجهات والتجربة.</p></div>
+   <div class="panel"><div class="member"><span class="member-avatar">W</span> Developer Demo</div><p>تطوير المواقع والوظائف.</p></div>
+  </div>
+ </section>
+
+ <section class="page" id="settings">
+  <div class="section-title"><div><h2>الإعدادات</h2><p>تخصيص الواجهة</p></div></div>
+  <div class="panel">
+   <div class="settings-row"><span>الحركات والانتقالات</span><button class="toggle on" id="motionToggle" onclick="toggleMotion()"></button></div>
+   <div class="settings-row"><span>التنبيهات التجريبية</span><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
+   <div class="settings-row"><span>الوضع الداكن</span><span style="color:var(--green)">مفعّل</span></div>
+   <div class="settings-row"><span>مصدر البيانات</span><span style="color:#e9aa50">بيانات تجريبية</span></div>
+  </div>
+ </section>
+
+ <div class="footer">SCARO STUDIO — BEYOND DIGITAL · 2027</div>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const labels=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو'];
+Chart.defaults.color='#9298aa';
+Chart.defaults.font.family='Cairo';
+Chart.defaults.font.size=10;
+
+function lineChart(id,a,b){
+ const el=document.getElementById(id);if(!el)return;
+ new Chart(el,{type:'line',data:{labels,datasets:[
+ {label:'الفترة الحالية',data:a,borderColor:'#9368f5',backgroundColor:'rgba(147,104,245,.13)',fill:true,tension:.4,borderWidth:2,pointRadius:2},
+ ...(b?[{label:'الفترة السابقة',data:b,borderColor:'#687187',borderDash:[5,5],tension:.4,borderWidth:1.5,pointRadius:0}]:[])
+ ]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:1500},plugins:{legend:{labels:{boxWidth:7}}},scales:{x:{grid:{display:false}},y:{grid:{color:'#252938'},beginAtZero:true}}}});
+}
+lineChart('revenueChart',[20,32,28,43,39,58,52],[12,18,22,26,30,35,42]);
+lineChart('forecastChart',[10,15,19,26,33,38,48]);
+lineChart('analyticsChart',[30,45,40,65,60,82,90],[20,25,31,38,43,48,60]);
+lineChart('reportsChart',[18,28,35,30,52,64,72]);
+
+function barChart(id){
+ const el=document.getElementById(id);if(!el)return;
+ new Chart(el,{type:'bar',data:{labels,datasets:[
+ {label:'الإيرادات',data:[120,190,155,250,210,290,320],backgroundColor:'#9368f5',borderRadius:5},
+ {label:'المصروفات',data:[70,110,90,150,120,190,220],backgroundColor:'#49a7f5',borderRadius:5}
+ ]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:1400},scales:{x:{grid:{display:false}},y:{grid:{color:'#252938'}}}}});
+}
+barChart('financeChart');
+
+const doughnut=document.getElementById('sourceChart');
+if(doughnut)new Chart(doughnut,{type:'doughnut',data:{labels:['الموقع','الإحالات','التواصل','أخرى'],datasets:[{data:[48,25,17,10],backgroundColor:['#9368f5','#49a7f5','#42c6b6','#e9aa50'],borderWidth:0,hoverOffset:9}]},options:{responsive:true,maintainAspectRatio:false,cutout:'72%',animation:{duration:1400},plugins:{legend:{display:false}}}});
+
+function spark(id,values){
+ const el=document.getElementById(id);if(!el)return;
+ new Chart(el,{type:'line',data:{labels:values.map((_,i)=>i),datasets:[{data:values,borderColor:'#9368f5',borderWidth:1.7,fill:true,backgroundColor:'rgba(147,104,245,.12)',tension:.4,pointRadius:0}]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:1500},plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false}}}});
+}
+spark('sp1',[4,7,5,9,7,11,8,13,10,14,12,17]);
+spark('sp2',[2,3,4,3,6,5,7,6,9,8,10,12]);
+spark('sp3',[3,5,4,8,7,9,11,10,12,13,14,16]);
+spark('sp4',[5,7,6,9,8,10,11,10,13,14,15,17]);
+
+// عدادات متحركة
+document.querySelectorAll('.counter').forEach(el=>{
+ const target=Number(el.dataset.target);
+ const start=performance.now();
+ function frame(now){
+  const p=Math.min((now-start)/1400,1);
+  const v=Math.floor(target*(1-Math.pow(1-p,3)));
+  el.textContent=(target===12480?'$':'')+v.toLocaleString()+(target===86?'%':'');
+  if(p<1)requestAnimationFrame(frame);
+ }
+ requestAnimationFrame(frame);
+});
+
+// تحريك أشرطة التقدم
+const observer=new IntersectionObserver(entries=>{
+ entries.forEach(e=>{
+  if(e.isIntersecting){
+   e.target.querySelectorAll('.bar-fill').forEach(b=>b.style.width=b.dataset.width);
+   observer.unobserve(e.target);
+  }
+ });
+},{threshold:.2});
+document.querySelectorAll('.pipeline').forEach(p=>observer.observe(p));
+
+// التنقل
+const titles={
+ overview:['لوحة التحكم','نظرة شاملة على عالم SCARO Studio'],
+ analytics:['التحليلات','مؤشرات وتحليلات المنصة'],
+ reports:['التقارير','تقارير الأداء والنشاط'],
+ projects:['المشاريع','إدارة ومتابعة المشاريع'],
+ clients:['العملاء','إدارة علاقات العملاء'],
+ finance:['المالية','ملخص الإدارة المالية'],
+ team:['الفريق','أعضاء فريق العمل'],
+ settings:['الإعدادات','تخصيص تجربة لوحة التحكم']
+};
+document.querySelectorAll('.nav button').forEach(btn=>{
+ btn.addEventListener('click',()=>{
+  document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  btn.classList.add('active');
+  const id=btn.dataset.page;
+  document.getElementById(id).classList.add('active');
+  document.getElementById('pageTitle').textContent=titles[id][0];
+  document.getElementById('pageSubtitle').textContent=titles[id][1];
+  document.getElementById('sidebar').classList.remove('open');
+  window.scrollTo({top:0,behavior:'smooth'});
+ });
+});
+
+function toggleSidebar(){
+ document.getElementById('sidebar').classList.toggle('open');
+}
+let toastTimer;
+function showToast(message){
+ const t=document.getElementById('toast');
+ t.textContent=message;t.classList.add('show');
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>t.classList.remove('show'),2500);
+}
+let motion=true;
+function toggleMotion(){
+ motion=!motion;
+ document.getElementById('motionToggle').classList.toggle('on',motion);
+ document.querySelectorAll('.card').forEach(c=>c.style.transition=motion?'.3s':'none');
+ showToast(motion?'تم تشغيل الحركة':'تم إيقاف الحركة');
+}
+</script>
+</body>
+</html>
