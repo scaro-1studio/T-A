@@ -8,6 +8,84 @@
 <title>SCARO Studio | Ultimate Dashboard</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
+ /* SCARO AUTH */
+.auth-locked .sidebar,
+.auth-locked .main{
+  display:none!important;
+}
+.auth-screen{
+  position:fixed;
+  inset:0;
+  z-index:9999;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:18px;
+  background:
+    radial-gradient(circle at 50% 0%,#30204f 0%,#08090d 55%);
+}
+.auth-locked .auth-screen{display:flex}
+.auth-card{
+  width:min(420px,100%);
+  background:#11141d;
+  border:1px solid #39324d;
+  border-radius:18px;
+  padding:25px;
+  box-shadow:0 20px 70px #0009;
+}
+.auth-brand{
+  text-align:center;
+  font-size:30px;
+  font-weight:900;
+  margin-bottom:5px;
+}
+.auth-brand span{color:var(--purple)}
+.auth-subtitle{
+  text-align:center;
+  color:var(--muted);
+  font-size:10px;
+  margin-bottom:22px;
+}
+.auth-tabs{
+  display:flex;
+  gap:7px;
+  margin-bottom:18px;
+}
+.auth-tabs button{
+  flex:1;
+  padding:10px;
+  border:1px solid var(--line);
+  background:#0b0e15;
+  color:white;
+  border-radius:8px;
+  font-size:11px;
+}
+.auth-tabs button.active{
+  background:#30204f;
+  border-color:var(--purple);
+}
+.auth-form{display:none}
+.auth-form.active{display:block}
+.auth-form .field{margin-bottom:12px}
+.auth-message{
+  font-size:10px;
+  line-height:1.8;
+  margin-top:12px;
+  color:var(--orange);
+  min-height:20px;
+}
+.auth-submit{
+  width:100%;
+  padding:12px;
+  margin-top:8px;
+}
+.auth-link{
+  border:0;
+  background:none;
+  color:#c4adff;
+  font-size:10px;
+  margin-top:13px;
+}
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap');
 :root{
 --bg:#08090d;--panel:#11141d;--panel2:#171b27;--line:#262b3a;
@@ -146,7 +224,66 @@ padding:10px;border-radius:8px;font-size:11px;outline:none;min-width:0;
 </style>
 </head>
 <body>
+<div class="auth-screen" id="authScreen">
+  <div class="auth-card">
 
+    <div class="auth-brand">SCARO<span>.</span></div>
+    <div class="auth-subtitle">STUDIO SECURE ACCESS</div>
+
+    <div class="auth-tabs">
+      <button class="active" id="loginTab"
+        onclick="switchAuth('login')">تسجيل الدخول</button>
+      <button id="registerTab"
+        onclick="switchAuth('register')">حساب جديد</button>
+    </div>
+
+    <form class="auth-form active" id="loginForm">
+      <div class="field">
+        <label>البريد الإلكتروني</label>
+        <input name="email" type="email" required>
+      </div>
+      <div class="field">
+        <label>كلمة المرور</label>
+        <input name="password" type="password" required>
+      </div>
+      <button class="btn primary auth-submit">دخول آمن</button>
+      <button type="button" class="auth-link"
+        onclick="resetPassword()">نسيت كلمة المرور؟</button>
+    </form>
+
+    <form class="auth-form" id="registerForm">
+      <div class="field">
+        <label>الاسم الكامل</label>
+        <input name="name" required>
+      </div>
+      <div class="field">
+        <label>البريد الإلكتروني</label>
+        <input name="email" type="email" required>
+      </div>
+      <div class="field">
+        <label>كلمة المرور</label>
+        <input name="password" type="password"
+          minlength="8" required>
+      </div>
+      <button class="btn primary auth-submit">
+        إنشاء حساب عميل
+      </button>
+    </form>
+
+    <form class="auth-form" id="otpForm">
+      <div class="field">
+        <label>رمز التحقق المرسل إلى بريدك</label>
+        <input name="token" inputmode="numeric"
+          autocomplete="one-time-code" required>
+      </div>
+      <button class="btn primary auth-submit">
+        تأكيد البريد
+      </button>
+    </form>
+
+    <div class="auth-message" id="authMessage"></div>
+  </div>
+</div>
 <aside class="sidebar" id="sidebar">
  <div class="brand">SCARO<span>.</span><small>STUDIO CONTROL CENTER</small></div>
  <div class="nav-title">الرئيسية</div>
@@ -499,6 +636,176 @@ padding:10px;border-radius:8px;font-size:11px;outline:none;min-width:0;
 <div class="toast" id="toast"></div>
 
 <script>
+ // SCARO SUPABASE AUTH
+const SUPABASE_URL =
+  'https://olpfjcqyfyhkmnjjzhww.supabase.co';
+
+const SUPABASE_KEY =
+  'ضع_هنا_مفتاح_Publishable_فقط';
+
+const sb = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let pendingEmail = '';
+
+function authMessage(message){
+  $('authMessage').textContent = message;
+}
+
+function switchAuth(mode){
+  document.querySelectorAll('.auth-form')
+    .forEach(f=>f.classList.remove('active'));
+
+  $('loginTab').classList.toggle('active',mode==='login');
+  $('registerTab').classList.toggle('active',mode==='register');
+
+  if(mode==='login') $('loginForm').classList.add('active');
+  if(mode==='register') $('registerForm').classList.add('active');
+
+  authMessage('');
+}
+
+function showOTP(){
+  document.querySelectorAll('.auth-form')
+    .forEach(f=>f.classList.remove('active'));
+  $('otpForm').classList.add('active');
+  authMessage('أدخل رمز التحقق الذي وصلك بالبريد.');
+}
+
+// تسجيل عميل جديد وإرسال رمز التحقق
+$('registerForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+
+  const data=Object.fromEntries(
+    new FormData(e.target).entries()
+  );
+
+  authMessage('جارٍ إنشاء الحساب وإرسال رمز التحقق...');
+
+  const {data:result,error}=await sb.auth.signUp({
+    email:data.email,
+    password:data.password,
+    options:{
+      data:{full_name:data.name}
+    }
+  });
+
+  if(error){
+    authMessage(error.message);
+    return;
+  }
+
+  pendingEmail=data.email;
+  showOTP();
+});
+
+// تأكيد البريد برمز OTP
+$('otpForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+
+  const token=new FormData(e.target).get('token');
+
+  const {error}=await sb.auth.verifyOtp({
+    email:pendingEmail,
+    token,
+    type:'signup'
+  });
+
+  if(error){
+    authMessage(error.message);
+    return;
+  }
+
+  authMessage('تم تأكيد البريد. سجّل الدخول الآن.');
+  switchAuth('login');
+});
+
+// تسجيل الدخول
+$('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+
+  const data=Object.fromEntries(
+    new FormData(e.target).entries()
+  );
+
+  authMessage('جارٍ التحقق من الحساب...');
+
+  const {data:result,error}=await sb.auth.signInWithPassword({
+    email:data.email,
+    password:data.password
+  });
+
+  if(error){
+    authMessage('تعذر الدخول: '+error.message);
+    return;
+  }
+
+  await checkScaroRole(result.user);
+});
+
+// فحص صلاحية الحساب من قاعدة البيانات
+async function checkScaroRole(user){
+  const {data:profile,error}=await sb
+    .from('profiles')
+    .select('full_name,role')
+    .eq('id',user.id)
+    .single();
+
+  if(error || !profile){
+    await sb.auth.signOut();
+    authMessage('تعذر التحقق من صلاحيات الحساب.');
+    return;
+  }
+
+  if(profile.role==='admin'){
+    document.body.classList.remove('auth-locked');
+    $('pageSubtitle').textContent=
+      'مرحباً '+(profile.full_name||'مدير SCARO');
+    showToast('تم تسجيل دخول المدير بنجاح');
+  }else{
+    document.body.classList.add('auth-locked');
+    authMessage('تم تسجيل دخول العميل. بوابة العملاء قيد التجهيز.');
+  }
+}
+
+// استعادة كلمة المرور
+async function resetPassword(){
+  const email=$('loginForm').elements.email.value.trim();
+
+  if(!email){
+    authMessage('اكتب بريدك الإلكتروني أولاً.');
+    return;
+  }
+
+  const {error}=await sb.auth.resetPasswordForEmail(email);
+
+  authMessage(error ? error.message :
+    'إذا كان البريد مسجلاً، ستصلك رسالة استعادة كلمة المرور.');
+}
+
+// التحقق من الجلسة عند فتح الموقع
+async function initScaroAuth(){
+  document.body.classList.add('auth-locked');
+
+  const {data,error}=await sb.auth.getSession();
+
+  if(error || !data.session){
+    return;
+  }
+
+  await checkScaroRole(data.session.user);
+}
+
+initScaroAuth();
+
+// مراقبة تسجيل الخروج وانتهاء الجلسة
+sb.auth.onAuthStateChange((event,session)=>{
+  if(event==='SIGNED_OUT' || !session){
+    document.body.classList.add('auth-locked');
+  }
+});
 const $=id=>document.getElementById(id);
 const titles={
 overview:['لوحة التحكم','مرحباً بك في SCARO Studio'],
