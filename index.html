@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08090d">
+<title>SCARO Studio</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+  --bg:#08090d;
+  --panel:#12151d;
+  --line:#292d39;
+  --text:#f5f5f8;
+  --muted:#9298a8;
+  --purple:#9565ed;
+  --green:#43d9a3;
+  --red:#ff6878;
+}
+
+*{box-sizing:border-box}
+
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Cairo,sans-serif;
+}
+
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+
+.auth-locked #app{display:none}
+
+.auth-screen {
+  min-height:100vh;
+  display:grid;
+  place-items:center;
+  padding:20px;
+}
+
+.auth-card {
+  width:min(100%,430px);
+  padding:28px;
+  border:1px solid var(--line);
+  border-radius:20px;
+  background:var(--panel);
+}
+
+.logo {
+  font-size:27px;
+  font-weight:900;
+  letter-spacing:2px;
+}
+
+.logo span{color:var(--purple)}
+
+.muted{color:var(--muted);font-size:13px}
+
+.field{margin:13px 0}
+
+.field label {
+  display:block;
+  font-size:12px;
+  color:var(--muted);
+  margin-bottom:6px;
+}
+
+.field input,.field textarea,.field select {
+  width:100%;
+  background:#090b10;
+  border:1px solid var(--line);
+  color:white;
+  border-radius:10px;
+  padding:12px;
+  outline:none;
+}
+
+.field input:focus,.field textarea:focus{
+  border-color:var(--purple);
+}
+
+.btn {
+  background:var(--purple);
+  color:white;
+  border:0;
+  border-radius:10px;
+  padding:11px 16px;
+  font-weight:800;
+}
+
+.btn.secondary {
+  background:#242835;
+  border:1px solid var(--line);
+}
+
+.btn.danger{background:#51232c}
+.full{width:100%;margin-top:8px}
+
+.message {
+  min-height:24px;
+  color:#c5aaff;
+  font-size:12px;
+  margin-top:10px;
+}
+
+.tabs{display:flex;gap:8px;margin:20px 0}
+
+.tabs button {
+  flex:1;
+  background:#20232e;
+  color:white;
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:10px;
+}
+
+.tabs button.active {
+  background:#34234f;
+  border-color:var(--purple);
+}
+
+.topbar {
+  height:70px;
+  border-bottom:1px solid var(--line);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 25px;
+  background:#0c0e14;
+}
+
+.topbar .logo{font-size:20px}
+
+.layout {
+  display:grid;
+  grid-template-columns:220px 1fr;
+  min-height:calc(100vh - 70px);
+}
+
+.sidebar {
+  border-left:1px solid var(--line);
+  padding:20px 12px;
+}
+
+.nav{display:grid;gap:7px}
+
+.nav button {
+  background:transparent;
+  color:var(--muted);
+  border:1px solid transparent;
+  border-radius:10px;
+  padding:11px;
+  text-align:right;
+}
+
+.nav button.active,.nav button:hover {
+  background:#261d38;
+  color:white;
+  border-color:#49356a;
+}
+
+.main{padding:25px;max-width:1400px;width:100%;margin:auto}
+
+.section{display:none}
+.section.active{display:block}
+
+.heading {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin-bottom:20px;
+}
+
+.heading h1{font-size:23px;margin:0}
+
+.stats {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+}
+
+.card {
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:15px;
+  padding:17px;
+}
+
+.stat-label{color:var(--muted);font-size:12px}
+.stat-value{font-size:25px;font-weight:900;margin-top:8px}
+
+.cards {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+
+.project {
+  background:var(--panel);
+  border:1px solid var(--line);
+  padding:16px;
+  border-radius:14px;
+}
+
+.project h3{margin:0 0 8px}
+
+.progress {
+  height:7px;
+  background:#292d39;
+  border-radius:20px;
+  overflow:hidden;
+  margin:12px 0;
+}
+
+.progress span {
+  display:block;
+  height:100%;
+  background:var(--purple);
+}
+
+.badge {
+  display:inline-block;
+  border-radius:20px;
+  padding:4px 10px;
+  background:#302443;
+  color:#d6c2ff;
+  font-size:11px;
+}
+
+.table-wrap{overflow:auto}
+
+table{width:100%;border-collapse:collapse;min-width:500px}
+
+td,th {
+  padding:12px;
+  text-align:right;
+  border-bottom:1px solid var(--line);
+  font-size:12px;
+}
+
+th{color:var(--muted)}
+
+.modal {
+  position:fixed;
+  inset:0;
+  background:#000b;
+  display:none;
+  place-items:center;
+  padding:15px;
+  z-index:10;
+}
+
+.modal.show{display:grid}
+
+.modal-box {
+  width:min(100%,470px);
+  max-height:90vh;
+  overflow:auto;
+  background:#151822;
+  border:1px solid var(--line);
+  border-radius:17px;
+  padding:22px;
+}
+
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+
+.empty {
+  padding:25px;
+  text-align:center;
+  color:var(--muted);
+  border:1px dashed var(--line);
+  border-radius:12px;
+}
+
+@media(max-width:800px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{border:0;border-bottom:1px solid var(--line);padding:8px}
+  .nav{display:flex;overflow:auto}
+  .nav button{white-space:nowrap;font-size:11px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .main{padding:15px}
+}
+
+@media(max-width:500px){
+  .cards{grid-template-columns:1fr}
+  .topbar{padding:0 12px}
+}
+</style>
+</head>
+
+<body class="auth-locked">
+
+<!-- تسجيل الدخول -->
+<div class="auth-screen" id="authScreen">
+ <div class="auth-card">
+  <div class="logo">SCARO <span>STUDIO</span></div>
+  <p class="muted">منصة إدارة المشاريع والخدمات الرقمية</p>
+
+  <div class="tabs">
+   <button id="loginTab" class="active" onclick="switchAuth('login')">دخول</button>
+   <button id="registerTab" onclick="switchAuth('register')">حساب جديد</button>
+  </div>
+
+  <form id="authForm">
+   <div class="field hidden" id="nameField">
+    <label>الاسم الكامل</label>
+    <input id="fullName" maxlength="80">
+   </div>
+
+   <div class="field">
+    <label>البريد الإلكتروني</label>
+    <input id="email" type="email" required>
+   </div>
+
+   <div class="field">
+    <label>كلمة المرور</label>
+    <input id="password" type="password" minlength="8" required>
+   </div>
+
+   <div class="field hidden" id="otpField">
+    <label>رمز التحقق</label>
+    <input id="otp" inputmode="numeric" maxlength="8">
+   </div>
+
+   <button class="btn full" id="authSubmit">دخول</button>
+  </form>
+
+  <button class="btn secondary full hidden" id="verifyBtn" onclick="verifyOTP()">تأكيد الرمز</button>
+  <button class="btn secondary full" id="resetBtn" onclick="resetPassword()">نسيت كلمة المرور؟</button>
+
+  <div class="message" id="authMessage"></div>
+ </div>
+</div>
+
+<!-- التطبيق -->
+<div id="app">
+
+<header class="topbar">
+ <div class="logo">SCARO <span>STUDIO</span></div>
+ <div class="actions">
+  <span class="muted" id="userLabel"></span>
+  <button class="btn danger" onclick="logout()">خروج</button>
+ </div>
+</header>
+
+<div class="layout">
+
+<aside class="sidebar">
+ <nav class="nav">
+  <button class="active" data-page="dashboard">لوحة التحكم</button>
+  <button data-page="projects">المشاريع</button>
+  <button data-page="customers" class="admin-only hidden">العملاء</button>
+  <button data-page="support">الدعم الفني</button>
+  <button data-page="services">الخدمات</button>
+ </nav>
+</aside>
+
+<main class="main">
+
+<section class="section active" id="dashboard">
+ <div class="heading">
+  <div>
+   <h1 id="welcome">لوحة التحكم</h1>
+   <p class="muted">إدارة SCARO Studio</p>
+  </div>
+ </div>
+
+ <div class="stats">
+  <div class="card">
+   <div class="stat-label">المشاريع</div>
+   <div class="stat-value" id="statProjects">0</div>
+  </div>
+
+  <div class="card">
+   <div class="stat-label">قيد التنفيذ</div>
+   <div class="stat-value" id="statActive">0</div>
+  </div>
+
+  <div class="card">
+   <div class="stat-label">المكتملة</div>
+   <div class="stat-value" id="statDone">0</div>
+  </div>
+
+  <div class="card">
+   <div class="stat-label">تذاكر الدعم</div>
+   <div class="stat-value" id="statTickets">0</div>
+  </div>
+ </div>
+
+ <div class="heading" style="margin-top:25px">
+  <h2>أحدث المشاريع</h2>
+ </div>
+ <div class="cards" id="recentProjects"></div>
+</section>
+
+<section class="section" id="projects">
+ <div class="heading">
+  <h1>المشاريع</h1>
+  <button class="btn admin-only hidden" onclick="openModal('projectModal')">+ مشروع</button>
+ </div>
+ <div id="projectsList"></div>
+</section>
+
+<section class="section" id="customers">
+ <div class="heading"><h1>العملاء</h1></div>
+ <div class="card table-wrap">
+  <table>
+   <thead><tr><th>الاسم</th><th>الدور</th><th>البريد</th></tr></thead>
+   <tbody id="customersList"></tbody>
+  </table>
+ </div>
+</section>
+
+<section class="section" id="support">
+ <div class="heading">
+  <h1>الدعم الفني</h1>
+  <button class="btn" onclick="openModal('ticketModal')">+ تذكرة</button>
+ </div>
+ <div id="ticketsList"></div>
+</section>
+
+<section class="section" id="services">
+ <div class="heading"><h1>الخدمات والباقات</h1></div>
+ <div class="cards">
+  <div class="card">
+   <h3>Basic</h3><h2>$100</h2>
+   <p class="muted">موقع تعريفي أساسي.</p>
+  </div>
+  <div class="card">
+   <h3>Pro</h3><h2>$250</h2>
+   <p class="muted">موقع احترافي متعدد الصفحات.</p>
+  </div>
+  <div class="card">
+   <h3>Premium</h3><h2>$500</h2>
+   <p class="muted">حلول رقمية متقدمة.</p>
+  </div>
+ </div>
+</section>
+
+</main>
+</div>
+</div>
+
+<!-- إضافة مشروع -->
+<div class="modal" id="projectModal">
+ <div class="modal-box">
+  <h2>إضافة مشروع</h2>
+  <form id="projectForm">
+   <div class="field">
+    <label>اسم المشروع</label>
+    <input id="projectName" required>
+   </div>
+   <div class="field">
+    <label>العميل</label>
+    <select id="projectCustomer" required></select>
+   </div>
+   <div class="field">
+    <label>الوصف</label>
+    <textarea id="projectDescription"></textarea>
+   </div>
+   <div class="field">
+    <label>الحالة</label>
+    <select id="projectStatus">
+     <option value="pending">قيد الانتظار</option>
+     <option value="in_progress">قيد التنفيذ</option>
+     <option value="completed">مكتمل</option>
+    </select>
+   </div>
+   <div class="field">
+    <label>نسبة الإنجاز</label>
+    <input id="projectProgress" type="number" min="0" max="100" value="0">
+   </div>
+   <button class="btn full">حفظ المشروع</button>
+   <div class="message" id="projectMessage"></div>
+  </form>
+  <button class="btn secondary full" onclick="closeModal('projectModal')">إغلاق</button>
+ </div>
+</div>
+
+<!-- تذكرة دعم -->
+<div class="modal" id="ticketModal">
+ <div class="modal-box">
+  <h2>تذكرة دعم جديدة</h2>
+  <form id="ticketForm">
+   <div class="field">
+    <label>الموضوع</label>
+    <input id="ticketSubject" required>
+   </div>
+   <div class="field">
+    <label>التفاصيل</label>
+    <textarea id="ticketBody" required></textarea>
+   </div>
+   <button class="btn full">إرسال</button>
+   <div class="message" id="ticketMessage"></div>
+  </form>
+  <button class="btn secondary full" onclick="closeModal('ticketModal')">إغلاق</button>
+ </div>
+</div>
+
+<script>
+/* إعداد الاتصال */
+const SUPABASE_URL =
+'https://olpfjcqyfyhkmnjjzhww.supabase.co';
+
+/* ضع مفتاح Publishable هنا فقط */
+const SUPABASE_KEY =
+'ضع_مفتاح_PUBLISHABLE_هنا';
+
+const $ = id => document.getElementById(id);
+
+let sb = null;
+let currentUser = null;
+let currentProfile = null;
+let authMode = 'login';
+let pendingEmail = '';
+
+function message(id,text,error=false){
+ $(id).textContent=text;
+ $(id).style.color=error?'#ff7787':'#bca4ff';
+}
+
+function escapeHTML(value){
+ return String(value??'').replace(/[&<>"']/g,c=>({
+ '&':'&amp;',
+ '<':'&lt;',
+ '>':'&gt;',
+ '"':'&quot;',
+ "'":'&#39;'
+ }[c]));
+}
+
+function statusName(status){
+ return {
+  pending:'قيد الانتظار',
+  in_progress:'قيد التنفيذ',
+  completed:'مكتمل'
+ }[status] || status;
+}
+
+function isAdmin(){
+ return currentProfile?.role==='admin';
+}
+
+/* تبديل تسجيل الدخول والتسجيل */
+function switchAuth(mode){
+ authMode=mode;
+
+ $('loginTab').classList.toggle('active',mode==='login');
+ $('registerTab').classList.toggle('active',mode==='register');
+
+ $('nameField').classList.toggle('hidden',mode!=='register');
+ $('otpField').classList.add('hidden');
+ $('verifyBtn').classList.add('hidden');
+ $('authSubmit').classList.remove('hidden');
+
+ $('authSubmit').textContent=
+ mode==='login'?'دخول':'إنشاء حساب';
+
+ $('resetBtn').classList.toggle('hidden',mode!=='login');
+
+ message('authMessage','');
+}
+
+$('authForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+
+ if(!sb){
+  message('authMessage','إعداد Supabase غير مكتمل.',true);
+  return;
+ }
+
+ const email=$('email').value.trim().toLowerCase();
+ const password=$('password').value;
+
+ try{
+  message('authMessage','جارٍ الاتصال...');
+
+  if(authMode==='register'){
+
+   const name=$('fullName').value.trim();
+
+   if(!name){
+    message('authMessage','أدخل اسمك.',true);
+    return;
+   }
+
+   const {data,error}=await sb.auth.signUp({
+    email,
+    password,
+    options:{
+     data:{full_name:name}
+    }
+   });
+
+   if(error)throw error;
+
+   pendingEmail=email;
+
+   $('otpField').classList.remove('hidden');
+   $('verifyBtn').classList.remove('hidden');
+   $('authSubmit').classList.add('hidden');
+
+   message('authMessage',
+    'أرسلنا رمز التحقق إلى بريدك الإلكتروني.'
+   );
+
+   if(data.session){
+    await loadUser(data.user);
+   }
+
+  }else{
+
+   const {data,error}=await sb.auth.signInWithPassword({
+    email,password
+   });
+
+   if(error)throw error;
+
+   await loadUser(data.user);
+  }
+
+ }catch(error){
+  message('authMessage',error.message,true);
+ }
+});
+
+/* التحقق من OTP */
+async function verifyOTP(){
+
+ const token=$('otp').value.trim();
+ const email=pendingEmail||$('email').value.trim().toLowerCase();
+
+ if(!token){
+  message('authMessage','أدخل رمز التحقق.',true);
+  return;
+ }
+
+ try{
+
+  const {data,error}=await sb.auth.verifyOtp({
+   email,
+   token,
+   type:'signup'
+  });
+
+  if(error)throw error;
+
+  await loadUser(data.user);
+
+ }catch(error){
+  message('authMessage',error.message,true);
+ }
+}
+
+/* استعادة كلمة المرور */
+async function resetPassword(){
+
+ const email=$('email').value.trim();
+
+ if(!email){
+  message('authMessage','أدخل بريدك الإلكتروني أولاً.',true);
+  return;
+ }
+
+ try{
+
+  const {error}=await sb.auth.resetPasswordForEmail(email,{
+   redirectTo:location.origin+location.pathname
+  });
+
+  if(error)throw error;
+
+  message('authMessage','تم إرسال تعليمات إعادة تعيين كلمة المرور.');
+
+ }catch(error){
+  message('authMessage',error.message,true);
+ }
+}
+
+/* تحميل حساب المستخدم */
+async function loadUser(user){
+
+ currentUser=user;
+
+ const {data:profile,error}=await sb
+  .from('profiles')
+  .select('id,full_name,role')
+  .eq('id',user.id)
+  .maybeSingle();
+
+ if(error)throw error;
+
+ currentProfile=profile||{
+  id:user.id,
+  full_name:user.user_metadata?.full_name||'',
+  role:'customer'
+ };
+
+ $('userLabel').textContent=user.email;
+ $('welcome').textContent='أهلاً '+(currentProfile.full_name||'بك');
+
+ document.querySelectorAll('.admin-only').forEach(el=>{
+  el.classList.toggle('hidden',!isAdmin());
+ });
+
+ $('authScreen').classList.add('hidden');
+ document.body.classList.remove('auth-locked');
+
+ await refreshData();
+}
+
+/* تسجيل الخروج */
+async function logout(){
+
+ const {error}=await sb.auth.signOut();
+
+ if(error){
+  alert(error.message);
+  return;
+ }
+
+ currentUser=null;
+ currentProfile=null;
+
+ document.body.classList.add('auth-locked');
+ $('authScreen').classList.remove('hidden');
+
+ switchAuth('login');
+}
+
+/* التنقل بين الصفحات */
+document.querySelectorAll('[data-page]').forEach(button=>{
+ button.addEventListener('click',()=>{
+  const page=button.dataset.page;
+
+  document.querySelectorAll('.section').forEach(s=>{
+   s.classList.toggle('active',s.id===page);
+  });
+
+  document.querySelectorAll('[data-page]').forEach(b=>{
+   b.classList.toggle('active',b===button);
+  });
+ });
+});
+
+/* إظهار وإغلاق النوافذ */
+function openModal(id){
+ $(id).classList.add('show');
+}
+
+function closeModal(id){
+ $(id).classList.remove('show');
+}
+
+/* تحميل البيانات من Supabase */
+async function refreshData(){
+
+ await loadProjects();
+ await loadTickets();
+
+ if(isAdmin()){
+  await loadCustomers();
+ }
+}
+
+/* المشاريع */
+async function loadProjects(){
+
+ let query=sb
+  .from('projects')
+  .select('id,customer_id,name,description,status,progress,created_at')
+  .order('created_at',{ascending:false});
+
+ if(!isAdmin()){
+  query=query.eq('customer_id',currentUser.id);
+ }
+
+ const {data,error}=await query;
+
+ if(error)throw error;
+
+ const projects=data||[];
+
+ $('statProjects').textContent=projects.length;
+
+ $('statActive').textContent=
+ projects.filter(p=>p.status==='in_progress').length;
+
+ $('statDone').textContent=
+ projects.filter(p=>p.status==='completed').length;
+
+ $('recentProjects').innerHTML=
+ projects.slice(0,4).map(projectCard).join('')||
+ '<div class="empty">لا توجد مشاريع حالياً.</div>';
+
+ $('projectsList').innerHTML=
+ projects.map(projectCard).join('')||
+ '<div class="empty">لا توجد مشاريع حالياً.</div>';
+
+ if(isAdmin()){
+  const customerIds=[...new Set(projects.map(p=>p.customer_id))];
+
+  for(const id of customerIds){
+   const {data:profile}=await sb
+    .from('profiles')
+    .select('full_name')
+    .eq('id',id)
+    .maybeSingle();
+
+   document.querySelectorAll(`[data-customer="${id}"]`).forEach(el=>{
+    el.textContent=profile?.full_name||'عميل';
+   });
+  }
+ }
+}
+
+function projectCard(p){
+
+ const progress=Math.max(0,Math.min(100,Number(p.progress)||0));
+
+ return `
+ <article class="project">
+  <h3>${escapeHTML(p.name)}</h3>
+  <p class="muted">${escapeHTML(p.description||'لا يوجد وصف')}</p>
+  <span class="badge">${statusName(p.status)}</span>
+  <div class="progress"><span style="width:${progress}%"></span></div>
+  <small class="muted">الإنجاز ${progress}%</small>
+  ${isAdmin()?`
+   <p class="muted">العميل: <span data-customer="${p.customer_id}">تحميل...</span></p>
+   <div class="actions">
+    <button class="btn secondary" onclick="updateProject('${p.id}')">تحديث</button>
+    <button class="btn danger" onclick="deleteProject('${p.id}')">حذف</button>
+   </div>
+  `:''}
+ </article>`;
+}
+
+/* قائمة العملاء */
+async function loadCustomers(){
+
+ const {data,error}=await sb
+  .from('profiles')
+  .select('id,full_name,role')
+  .order('full_name');
+
+ if(error)throw error;
+
+ $('customersList').innerHTML=(data||[]).map(c=>`
+  <tr>
+   <td>${escapeHTML(c.full_name||'بدون اسم')}</td>
+   <td>${escapeHTML(c.role)}</td>
+   <td>${escapeHTML(c.id)}</td>
+  </tr>
+ `).join('')||'<tr><td colspan="3">لا يوجد عملاء.</td></tr>';
+
+ $('projectCustomer').innerHTML=(data||[])
+  .filter(c=>c.role==='customer')
+  .map(c=>`
+   <option value="${c.id}">
+    ${escapeHTML(c.full_name||c.id)}
+   </option>
+  `).join('');
+}
+
+/* إضافة مشروع */
+$('projectForm').addEventListener('submit',async e=>{
+
+ e.preventDefault();
+
+ if(!isAdmin())return;
+
+ message('projectMessage','جارٍ الحفظ...');
+
+ try{
+
+  const payload={
+   customer_id:$('projectCustomer').value,
+   name:$('projectName').value.trim(),
+   description:$('projectDescription').value.trim(),
+   status:$('projectStatus').value,
+   progress:Number($('projectProgress').value)||0
+  };
+
+  const {error}=await sb
+   .from('projects')
+   .insert(payload);
+
+  if(error)throw error;
+
+  e.target.reset();
+  closeModal('projectModal');
+
+  await loadProjects();
+
+  alert('تم حفظ المشروع في قاعدة البيانات.');
+
+ }catch(error){
+  message('projectMessage',error.message,true);
+ }
+});
+
+/* تحديث المشروع */
+async function updateProject(id){
+
+ if(!isAdmin())return;
+
+ const value=prompt('أدخل نسبة الإنجاز من 0 إلى 100');
+
+ if(value===null)return;
+
+ const progress=Number(value);
+
+ if(!Number.isInteger(progress)||progress<0||progress>100){
+  alert('أدخل رقماً صحيحاً بين 0 و100.');
+  return;
+ }
+
+ const status=progress===100?'completed':'in_progress';
+
+ const {error}=await sb
+  .from('projects')
+  .update({progress,status})
+  .eq('id',id);
+
+ if(error){
+  alert(error.message);
+  return;
+ }
+
+ await loadProjects();
+}
+
+/* حذف المشروع */
+async function deleteProject(id){
+
+ if(!isAdmin())return;
+
+ if(!confirm('هل تريد حذف هذا المشروع؟'))return;
+
+ const {error}=await sb
+  .from('projects')
+  .delete()
+  .eq('id',id);
+
+ if(error){
+  alert(error.message);
+  return;
+ }
+
+ await loadProjects();
+}
+
+/* تذاكر الدعم */
+async function loadTickets(){
+
+ let query=sb
+  .from('support_tickets')
+  .select('id,customer_id,subject,message,status,created_at')
+  .order('created_at',{ascending:false});
+
+ if(!isAdmin()){
+  query=query.eq('customer_id',currentUser.id);
+ }
+
+ const {data,error}=await query;
+
+ if(error)throw error;
+
+ const tickets=data||[];
+
+ $('statTickets').textContent=tickets.length;
+
+ $('ticketsList').innerHTML=tickets.map(t=>`
+  <article class="project" style="margin-bottom:10px">
+   <h3>${escapeHTML(t.subject)}</h3>
+   <p class="muted">${escapeHTML(t.message)}</p>
+   <span class="badge">${escapeHTML(t.status||'مفتوحة')}</span>
+  </article>
+ `).join('')||'<div class="empty">لا توجد تذاكر دعم.</div>';
+}
+
+/* إرسال تذكرة */
+$('ticketForm').addEventListener('submit',async e=>{
+
+ e.preventDefault();
+
+ message('ticketMessage','جارٍ الإرسال...');
+
+ try{
+
+  const {error}=await sb
+   .from('support_tickets')
+   .insert({
+    customer_id:currentUser.id,
+    subject:$('ticketSubject').value.trim(),
+    message:$('ticketBody').value.trim(),
+    status:'open'
+   });
+
+  if(error)throw error;
+
+  e.target.reset();
+  closeModal('ticketModal');
+
+  await loadTickets();
+
+  alert('تم إرسال التذكرة بنجاح.');
+
+ }catch(error){
+  message('ticketMessage',error.message,true);
+ }
+});
+
+/* بدء التشغيل */
+async function boot(){
+
+ if(!window.supabase){
+  message('authMessage','تعذر تحميل مكتبة Supabase.',true);
+  return;
+ }
+
+ if(SUPABASE_KEY==='ضع_مفتاح_PUBLISHABLE_هنا'){
+  message('authMessage','ضع مفتاح Publishable الخاص بمشروعك في الكود.',true);
+  return;
+ }
+
+ sb=window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+ );
+
+ const {data,error}=await sb.auth.getSession();
+
+ if(error){
+  message('authMessage',error.message,true);
+  return;
+ }
+
+ if(data.session){
+  try{
+   await loadUser(data.session.user);
+  }catch(error){
+   message('authMessage','خطأ في تحميل الحساب: '+error.message,true);
+  }
+ }
+
+ sb.auth.onAuthStateChange((event,session)=>{
+  if(event==='SIGNED_OUT'){
+   currentUser=null;
+   currentProfile=null;
+   document.body.classList.add('auth-locked');
+   $('authScreen').classList.remove('hidden');
+  }
+ });
+}
+
+boot();
+</script>
+</body>
+</html>
