@@ -1,0 +1,392 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080808">
+<title>SCARO STUDIO | 2027</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root{--bg:#080808;--panel:#111;--line:#292929;--white:#fff;--muted:#999}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:white;font-family:Arial,Tahoma,sans-serif}
+button,input,textarea,select{font:inherit}
+button,.btn{cursor:pointer;border:1px solid white;background:white;color:#080808;padding:13px 20px;border-radius:5px;font-weight:bold}
+button:disabled{opacity:.5;cursor:not-allowed}
+.outline{background:transparent;color:white}
+a{color:inherit;text-decoration:none}
+header{height:75px;padding:0 7%;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);position:sticky;top:0;background:#080808ed;z-index:5;backdrop-filter:blur(12px)}
+.logo{font-weight:900;font-size:22px;letter-spacing:2px}
+nav{display:flex;gap:22px;color:#aaa;font-size:14px}
+.hero{min-height:590px;display:flex;align-items:center;padding:100px 8%;background:radial-gradient(ellipse at 80% 50%,#202020 0%,#080808 55%)}
+.hero small{color:#aaa;letter-spacing:3px}
+.hero h1{font-size:clamp(45px,8vw,88px);line-height:1.15;margin:22px 0}
+.hero p{color:#aaa;line-height:2;max-width:570px}
+section{padding:75px 8%}
+.section-title{font-size:32px;margin:0 0 30px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);padding:25px;border-radius:9px}
+.card p{color:#999;line-height:1.8}
+.price{font-size:32px;font-weight:bold;margin:20px 0}
+input,textarea,select{width:100%;padding:14px;margin:8px 0 16px;background:#090909;border:1px solid #333;border-radius:5px;color:white}
+textarea{min-height:110px}
+label{color:#bbb;font-size:14px}
+.formbox{max-width:650px}
+footer{padding:35px 8%;border-top:1px solid #222;color:#777}
+.modal{display:none;position:fixed;inset:0;background:#000d;z-index:20;align-items:center;justify-content:center;padding:15px}
+.modal.show{display:flex}
+.modalbox{background:#111;border:1px solid #333;border-radius:12px;padding:25px;width:100%;max-width:430px;max-height:90vh;overflow:auto}
+.modalhead,.tabs{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.close{background:none;color:white;border:0;font-size:26px;padding:3px 10px}
+.tabs{margin:20px 0}
+.tabs button{flex:1}
+.notice{font-size:13px;color:#bbb;line-height:1.8;min-height:20px}
+.hidden{display:none!important}
+.order{border:1px solid #333;padding:15px;border-radius:8px;margin:12px 0}
+.order p,.order small{color:#aaa;line-height:1.7}
+#cinematicIntro{position:fixed;inset:0;background:#050505;z-index:9999;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.intro-content{text-align:center;position:relative;z-index:2;animation:appear 1.4s ease both}
+.intro-content h1{font-size:clamp(36px,9vw,85px);letter-spacing:7px;margin:25px 0;color:white;text-shadow:0 0 25px #fff3}
+.intro-content h1 span{color:#777}
+.intro-content p{color:#aaa;letter-spacing:5px;animation:appear 1.5s ease 1s both}
+.intro-content small{display:block;color:#666;letter-spacing:3px;margin-top:28px;font-size:10px}
+.intro-line{width:0;height:1px;background:white;margin:auto;animation:line 1.2s ease .5s forwards}
+.intro-glow{position:absolute;width:300px;height:300px;background:#ffffff0c;filter:blur(90px);border-radius:50%;animation:glow 4s ease-in-out infinite alternate}
+.intro-loading{height:2px;width:150px;background:#222;margin:35px auto}
+.intro-loading span{display:block;width:0;height:100%;background:white;animation:load 4.5s linear forwards}
+#skipIntro{position:absolute;bottom:30px;right:30px;background:transparent;color:#aaa;border:1px solid #444;font-size:11px}
+@keyframes appear{from{opacity:0;transform:translateY(25px);filter:blur(8px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@keyframes line{to{width:100%}}
+@keyframes load{to{width:100%}}
+@keyframes glow{to{transform:translate(100px,30px)}}
+@keyframes disappear{to{opacity:0;visibility:hidden;pointer-events:none}}
+@media(max-width:700px){nav{display:none}header{padding:0 5%}.hero{min-height:510px;padding:80px 6%}section{padding:55px 6%}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
+</head>
+
+<body>
+
+<!-- CINEMATIC INTRO -->
+<div id="cinematicIntro">
+ <div class="intro-glow"></div>
+ <div class="intro-content">
+  <div class="intro-line"></div>
+  <h1>SCARO <span>STUDIO</span></h1>
+  <p>طوّر نفسك بنفسك</p>
+  <div class="intro-loading"><span></span></div>
+  <small>CREATIVE DIGITAL EXPERIENCE · 2027</small>
+ </div>
+ <button id="skipIntro">SKIP INTRO ↗</button>
+</div>
+
+<header>
+ <a class="logo" href="#">SCARO STUDIO</a>
+ <nav>
+  <a href="#services">الخدمات</a>
+  <a href="#work">أعمالنا</a>
+  <a href="#pricing">الأسعار</a>
+  <a href="#contact">تواصل</a>
+ </nav>
+ <button id="loginOpen">تسجيل الدخول</button>
+</header>
+
+<main>
+<section class="hero">
+ <div>
+  <small>CREATIVE DIGITAL STUDIO · 2027</small>
+  <h1>طوّر مشروعك<br>إلى مستوى جديد.</h1>
+  <p>نصنع تجارب رقمية احترافية تساعد أعمالك على النمو. مواقع إلكترونية وكتالوجات رقمية بهوية عصرية.</p>
+  <a class="btn" href="#contact">ابدأ مشروعك</a>
+  <a class="btn outline" href="#work">اكتشف أعمالنا</a>
+ </div>
+</section>
+
+<section id="services">
+ <h2 class="section-title">خدماتنا</h2>
+ <div class="cards">
+  <div class="card"><h3>تصميم المواقع</h3><p>مواقع عصرية ومتجاوبة للشركات والمشاريع.</p></div>
+  <div class="card"><h3>الكتالوجات الرقمية</h3><p>اعرض منتجاتك وخدماتك بطريقة منظمة.</p></div>
+  <div class="card"><h3>تطوير الويب</h3><p>تطوير واجهات وتجارب رقمية حديثة.</p></div>
+ </div>
+</section>
+
+<section id="work">
+ <h2 class="section-title">أعمالنا</h2>
+ <div class="cards">
+  <div class="card"><h3>Restaurant Website</h3><p>نموذج موقع مطعم عصري.</p></div>
+  <div class="card"><h3>Business Website</h3><p>نموذج موقع شركة تجارية.</p></div>
+  <div class="card"><h3>Digital Catalog</h3><p>نموذج كتالوج إلكتروني.</p></div>
+ </div>
+</section>
+
+<section id="pricing">
+ <h2 class="section-title">الباقات</h2>
+ <div class="cards">
+  <div class="card"><h3>Basic</h3><div class="price">$100</div><p>موقع تعريفي بسيط.</p></div>
+  <div class="card"><h3>Professional</h3><div class="price">$250</div><p>موقع احترافي متعدد الأقسام.</p></div>
+  <div class="card"><h3>Premium</h3><div class="price">$500</div><p>حل رقمي متكامل حسب احتياج المشروع.</p></div>
+ </div>
+</section>
+
+<section id="contact">
+ <h2 class="section-title">اطلب مشروعك</h2>
+ <div class="formbox">
+  <label>اسم المشروع</label>
+  <input id="projectName" placeholder="اسم المشروع">
+  <label>الباقة</label>
+  <select id="projectPlan">
+   <option value="Basic">Basic - $100</option>
+   <option value="Professional">Professional - $250</option>
+   <option value="Premium">Premium - $500</option>
+  </select>
+  <label>رقم التواصل</label>
+  <input id="projectPhone" placeholder="رقم الهاتف">
+  <label>تفاصيل المشروع</label>
+  <textarea id="projectDetails" placeholder="اشرح فكرتك..."></textarea>
+  <button id="sendOrder">إرسال الطلب</button>
+  <p id="orderMessage" class="notice"></p>
+ </div>
+</section>
+
+<section id="account" class="hidden">
+ <h2 class="section-title">حسابي</h2>
+ <p id="accountEmail"></p>
+ <div id="customerOrders"></div>
+ <button class="outline" id="logoutCustomer">تسجيل الخروج</button>
+</section>
+
+<section id="admin" class="hidden">
+ <h2 class="section-title">SCARO STUDIO / ADMIN</h2>
+ <p>لوحة إدارة الطلبات</p>
+ <div id="adminOrders"></div>
+ <button class="outline" id="logoutAdmin">تسجيل الخروج</button>
+</section>
+</main>
+
+<footer>© 2027 SCARO STUDIO — ALL RIGHTS RESERVED.</footer>
+
+<div class="modal" id="loginModal">
+ <div class="modalbox">
+  <div class="modalhead">
+   <h2>SCARO ACCOUNT</h2>
+   <button class="close" id="loginClose">×</button>
+  </div>
+  <div class="tabs">
+   <button id="loginTab">دخول</button>
+   <button id="signupTab" class="outline">حساب جديد</button>
+  </div>
+  <form id="authForm">
+   <label>البريد الإلكتروني</label>
+   <input id="authEmail" type="email" required placeholder="name@example.com">
+   <label>كلمة المرور</label>
+   <input id="authPassword" type="password" required minlength="6" placeholder="6 أحرف على الأقل">
+   <button id="authSubmit" type="submit" style="width:100%">تسجيل الدخول</button>
+  </form>
+  <p id="authMessage" class="notice"></p>
+ </div>
+</div>
+
+<script>
+"use strict";
+
+/* SUPABASE SETTINGS */
+const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL";
+const SUPABASE_KEY = "YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY";
+
+const $ = id => document.getElementById(id);
+const modal = $("loginModal");
+let db = null;
+let currentUser = null;
+let currentIsAdmin = false;
+let mode = "login";
+
+function say(id,text){$(id).textContent=text;}
+
+/* CINEMATIC INTRO */
+function closeIntro(){
+ const intro=$("cinematicIntro");
+ if(!intro || intro.dataset.closed)return;
+ intro.dataset.closed="yes";
+ intro.style.animation="disappear .7s ease forwards";
+ setTimeout(()=>intro.remove(),750);
+}
+$("skipIntro").addEventListener("click",closeIntro);
+setTimeout(closeIntro,5500);
+
+/* CONNECT SUPABASE */
+if(window.supabase &&
+ SUPABASE_URL.startsWith("https://") &&
+ !SUPABASE_URL.includes("YOUR_") &&
+ SUPABASE_KEY.length>20 &&
+ !SUPABASE_KEY.includes("YOUR_")){
+ db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+}
+
+function openModal(){modal.classList.add("show");}
+function closeModal(){modal.classList.remove("show");}
+$("loginOpen").addEventListener("click",()=>{
+ if(currentUser){
+  (currentIsAdmin?$("admin"):$("account")).scrollIntoView({behavior:"smooth"});
+ }else openModal();
+});
+$("loginClose").addEventListener("click",closeModal);
+modal.addEventListener("click",e=>{if(e.target===modal)closeModal();});
+
+function setMode(next){
+ mode=next;
+ $("loginTab").classList.toggle("outline",mode!=="login");
+ $("signupTab").classList.toggle("outline",mode!=="signup");
+ $("authSubmit").textContent=mode==="login"?"تسجيل الدخول":"إنشاء الحساب";
+ say("authMessage","");
+}
+$("loginTab").addEventListener("click",()=>setMode("login"));
+$("signupTab").addEventListener("click",()=>setMode("signup"));
+
+async function checkAdmin(){
+ if(!db||!currentUser)return false;
+ const {data,error}=await db.rpc("is_studio_admin");
+ if(error){console.error(error);return false;}
+ return data===true;
+}
+
+async function showOrders(){
+ const target=currentIsAdmin?$("adminOrders"):$("customerOrders");
+ target.replaceChildren();
+ const {data,error}=await db.from("orders")
+  .select("id,project_name,plan,status,created_at,phone,details")
+  .order("created_at",{ascending:false});
+ if(error)throw error;
+ if(!data?.length){target.textContent="لا توجد طلبات حالياً.";return;}
+
+ data.forEach(order=>{
+  const card=document.createElement("div");
+  card.className="order";
+  const title=document.createElement("h3");
+  title.textContent=order.project_name;
+  const info=document.createElement("p");
+  info.textContent="الباقة: "+order.plan+" | الحالة: "+order.status;
+  const details=document.createElement("p");
+  details.textContent=order.details||"";
+  const phone=document.createElement("small");
+  phone.textContent="رقم التواصل: "+(order.phone||"غير محدد");
+  card.append(title,info,details,phone);
+
+  if(currentIsAdmin){
+   const select=document.createElement("select");
+   ["قيد المراجعة","قيد التنفيذ","مكتمل","مرفوض"].forEach(s=>{
+    const option=document.createElement("option");
+    option.value=s;option.textContent=s;select.append(option);
+   });
+   select.value=order.status;
+   const update=document.createElement("button");
+   update.textContent="تحديث الحالة";
+   update.addEventListener("click",async()=>{
+    update.disabled=true;
+    const {error}=await db.from("orders").update({status:select.value}).eq("id",order.id);
+    update.disabled=false;
+    if(error)alert("تعذر التحديث: "+error.message);
+    else{alert("تم تحديث الحالة");await showOrders();}
+   });
+   card.append(select,update);
+  }
+  target.append(card);
+ });
+}
+
+async function handleUser(user){
+ currentUser=user;
+ currentIsAdmin=false;
+ $("account").classList.add("hidden");
+ $("admin").classList.add("hidden");
+ if(!user){$("loginOpen").textContent="تسجيل الدخول";return;}
+
+ $("loginOpen").textContent="حسابي";
+ currentIsAdmin=await checkAdmin();
+ closeModal();
+
+ try{
+  if(currentIsAdmin){
+   $("admin").classList.remove("hidden");
+   await showOrders();
+   $("admin").scrollIntoView({behavior:"smooth"});
+  }else{
+   $("account").classList.remove("hidden");
+   $("accountEmail").textContent="البريد الإلكتروني: "+user.email;
+   await showOrders();
+   $("account").scrollIntoView({behavior:"smooth"});
+  }
+ }catch(e){alert("تعذر تحميل البيانات: "+e.message);}
+}
+
+$("authForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ if(!db){say("authMessage","أدخل إعدادات Supabase أولاً.");return;}
+ const submit=$("authSubmit");
+ submit.disabled=true;
+ say("authMessage","يرجى الانتظار...");
+ try{
+  const email=$("authEmail").value.trim();
+  const password=$("authPassword").value;
+  if(mode==="signup"){
+   const {data,error}=await db.auth.signUp({email,password});
+   if(error)throw error;
+   if(data.session)await handleUser(data.user);
+   else say("authMessage","تم إنشاء الحساب. تحقق من بريدك لتأكيده ثم سجّل الدخول.");
+  }else{
+   const {data,error}=await db.auth.signInWithPassword({email,password});
+   if(error)throw error;
+   await handleUser(data.user);
+  }
+ }catch(e){say("authMessage","تعذر إكمال العملية: "+e.message);}
+ finally{submit.disabled=false;}
+});
+
+$("sendOrder").addEventListener("click",async()=>{
+ if(!db){say("orderMessage","إعداد Supabase مطلوب.");return;}
+ if(!currentUser){openModal();say("authMessage","سجّل الدخول أولاً.");return;}
+ const project_name=$("projectName").value.trim();
+ const plan=$("projectPlan").value;
+ const phone=$("projectPhone").value.trim();
+ const details=$("projectDetails").value.trim();
+ if(!project_name||!details){say("orderMessage","اكتب اسم المشروع والتفاصيل.");return;}
+ const btn=$("sendOrder");btn.disabled=true;
+ say("orderMessage","جارٍ إرسال الطلب...");
+ try{
+  const {error}=await db.from("orders").insert({
+   user_id:currentUser.id,project_name,plan,phone,details
+  });
+  if(error)throw error;
+  say("orderMessage","تم إرسال طلبك بنجاح.");
+  $("projectName").value="";
+  $("projectPhone").value="";
+  $("projectDetails").value="";
+  if(currentIsAdmin)await showOrders();
+ }catch(e){say("orderMessage","لم يتم إرسال الطلب: "+e.message);}
+ finally{btn.disabled=false;}
+});
+
+async function logout(){
+ if(!db)return;
+ const {error}=await db.auth.signOut();
+ if(error){alert(error.message);return;}
+ await handleUser(null);
+}
+$("logoutCustomer").addEventListener("click",logout);
+$("logoutAdmin").addEventListener("click",logout);
+
+if(db){
+ db.auth.onAuthStateChange((_event,session)=>{
+  setTimeout(()=>handleUser(session?.user||null),0);
+ });
+ db.auth.getSession().then(({data,error})=>{
+  if(error)console.error(error);
+  else handleUser(data.session?.user||null);
+ });
+}
+</script>
+</body>
+</html>
